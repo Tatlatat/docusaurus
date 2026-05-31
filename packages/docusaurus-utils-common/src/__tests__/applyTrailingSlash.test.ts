@@ -179,6 +179,32 @@ describe('applyTrailingSlash', () => {
       ),
     ).toBe('https://xyz.com/abc/?search#anchor');
   });
+
+  it('does not apply to files with extensions', () => {
+    expect(applyTrailingSlash('/assets/file.pdf', params(true))).toBe(
+      '/assets/file.pdf',
+    );
+    expect(applyTrailingSlash('/assets/file.pdf', params(false))).toBe(
+      '/assets/file.pdf',
+    );
+    expect(
+      applyTrailingSlash('/assets/file.pdf?download=true#page-1', params(true)),
+    ).toBe('/assets/file.pdf?download=true#page-1');
+
+    expect(applyTrailingSlash('/assets/file.docx', params(true))).toBe(
+      '/assets/file.docx',
+    );
+    expect(applyTrailingSlash('/assets/file.tar.gz', params(true))).toBe(
+      '/assets/file.tar.gz',
+    );
+
+    // Should still apply to version directories/numbers without typical file extensions
+    expect(applyTrailingSlash('/docs/3.0', params(true))).toBe('/docs/3.0/');
+    expect(applyTrailingSlash('/docs/3.0', params(false))).toBe('/docs/3.0');
+    expect(applyTrailingSlash('/docs/3.0.0', params(true))).toBe(
+      '/docs/3.0.0/',
+    );
+  });
 });
 
 describe('addTrailingSlash', () => {

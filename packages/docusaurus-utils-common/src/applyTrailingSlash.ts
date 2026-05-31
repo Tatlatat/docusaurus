@@ -41,6 +41,17 @@ export default function applyTrailingSlash(
   // The trailing slash should be handled before the ?search#hash !
   const [pathname] = path.split(/[#?]/) as [string, ...string[]];
 
+  // Never apply trailing slash to paths that look like they have a file
+  // extension (e.g. .pdf, .zip, .png). This avoids broken asset links.
+  // Use a negative lookahead to exclude version numbers like /docs/3.0
+  // from being treated as file extensions.
+  const hasFileExtension = /\.(?!\d+$)[a-z0-9]{2,}$/i.test(
+    pathname.replace(/\/$/, ''),
+  );
+  if (hasFileExtension) {
+    return path;
+  }
+
   // Never transform '/' to ''
   // Never remove the baseUrl trailing slash!
   // If baseUrl = /myBase/, we want to emit /myBase/index.html and not
