@@ -8,7 +8,7 @@
 import {describe, expect, it} from 'vitest';
 import {fromPartial} from '@total-typescript/shoehorn';
 import {toBlogSidebarProp, toTagsProp} from '../props';
-import type {BlogPost} from '@docusaurus/plugin-content-blog';
+import type {BlogPost, BlogTags} from '@docusaurus/plugin-content-blog';
 
 describe('toTagsProp', () => {
   type Tags = Parameters<typeof toTagsProp>[0]['blogTags'];
@@ -73,7 +73,25 @@ describe('toTagsProp', () => {
 });
 
 describe('toBlogSidebarProp', () => {
-  it('creates sidebar prop', () => {
+  function createBlogPost(overrides: Partial<BlogPost> = {}): BlogPost {
+    return fromPartial({
+      id: '1',
+      metadata: {
+        title: 'title 1',
+        permalink: '/blog/blog-1',
+        unlisted: false,
+        date: '2021-01-01',
+        frontMatter: {},
+        authors: [{name: 'author'}],
+        source: 'xyz',
+        hasTruncateMarker: true,
+        ...overrides.metadata,
+      },
+      ...overrides,
+    });
+  }
+
+  it('creates sidebar prop without optional fields', () => {
     const blogPosts: BlogPost[] = [
       fromPartial({
         id: '1',
@@ -125,5 +143,118 @@ describe('toBlogSidebarProp', () => {
         "title": "sidebar title",
       }
     `);
+  });
+
+  it('creates sidebar prop with tags sorted by count', () => {
+    const blogTags: BlogTags = {
+      '/tag-popular': {
+        label: 'Popular Tag',
+        permalink: '/tag-popular',
+        description: 'A popular tag',
+        items: ['post1', 'post2', 'post3'],
+        pages: [],
+        unlisted: false,
+      },
+      '/tag-less-popular': {
+        label: 'Less Popular Tag',
+        permalink: '/tag-less-popular',
+        description: 'A less popular tag',
+        items: ['post1'],
+        pages: [],
+        unlisted: false,
+      },
+      '/tag-unlisted': {
+        label: 'Unlisted Tag',
+        permalink: '/tag-unlisted',
+        description: 'An unlisted tag',
+        items: ['post1'],
+        pages: [],
+        unlisted: true,
+      },
+    };
+
+    const sidebarProp = toBlogSidebarProp({
+      blogSidebarTitle: 'sidebar title',
+      blogPosts: [createBlogPost()],
+      blogTags,
+    });
+
+    expect(sidebarProp.tags).toEqual([
+      {label: 'Popular Tag', permalink: '/tag-popular', count: 3},
+      {label: 'Less Popular Tag', permalink: '/tag-less-popular', count: 1},
+    ]);
+    // Unlisted tags should be filtered out
+    expect(sidebarProp.tags).toHaveLength(2);
+  });
+
+  it('creates sidebar prop with archive and tags paths', () => {
+    const sidebarProp = toBlogSidebarProp({
+      blogSidebarTitle: 'sidebar title',
+      blogPosts: [createBlogPost()],
+      archiveBasePath: 'archive',
+      tagsBasePath: 'tags',
+      baseUrl: '/',
+      routeBasePath: 'blog',
+    });
+
+    expect(sidebarProp.archivePath).toBe('/blog/archive');
+    expect(sidebarProp.tagsPath).toBe('/blog/tags');
+  });
+
+  it('creates sidebar prop with feed links', () => {
+    const sidebarProp = toBlogSidebarProp({
+      blogSidebarTitle: 'sidebar title',
+      blogPosts: [createBlogPost()],
+      feedOptions: {
+        type: ['rss', 'atom'],
+        title: 'Blog Feed',
+        copyright: 'Copyright',
+        xslt: {rss: null, atom: null},
+      },
+      baseUrl: '/',
+      routeBasePath: 'blog',
+    });
+
+    expect(sidebarProp.feedLinks).toEqual([
+      {type: 'rss', url: '/blog/rss.xml', title: 'Blog Feed'},
+      {type: 'atom', url: '/blog/atom.xml', title: 'Blog Feed'},
+    ]);
+  });
+
+  it('handles null archiveBasePath gracefully', () => {
+    const sidebarProp = toBlogSidebarProp({
+      blogSidebarTitle: 'sidebar title',
+      blogPosts: [createBlogPost()],
+      archiveBasePath: null,
+      baseUrl: '/',
+      routeBasePath: 'blog',
+    });
+
+    expect(sidebarProp.archivePath).toBeUndefined();
+  });
+
+  it('does not include tags when blogTags is not provided', () => {
+    const sidebarProp = toBlogSidebarProp({
+      blogSidebarTitle: 'sidebar title',
+      blogPosts: [createBlogPost()],
+    });
+
+    expect(sidebarProp.tags).toBeUndefined();
+  });
+
+  it('does not include feed links when feedOptions has no type', () => {
+    const sidebarProp = toBlogSidebarProp({
+      blogSidebarTitle: 'sidebar title',
+      blogPosts: [createBlogPost()],
+      feedOptions: {
+        type: null,
+        copyright: 'Copyright',
+        xslt: {rss: null, atom: null},
+      },
+      baseUrl: '/',
+      routeBasePath: 'blog',
+    });
+
+    expect(sidebarProp.feedLinks).toBeUndefined();
   });
 });

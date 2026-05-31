@@ -235,12 +235,16 @@ declare module '@theme/BlogListPaginator' {
 
 declare module '@theme/BlogSidebar/Content' {
   import type {ReactNode, ComponentType} from 'react';
-  import type {BlogSidebarItem} from '@docusaurus/plugin-content-blog';
+  import type {
+    BlogSidebarItem,
+    BlogSidebar,
+  } from '@docusaurus/plugin-content-blog';
 
   export interface Props {
     readonly items: BlogSidebarItem[];
     readonly ListComponent: ComponentType<{items: BlogSidebarItem[]}>;
     readonly yearGroupHeadingClassName?: string;
+    readonly sidebar?: BlogSidebar;
   }
 
   export default function BlogSidebarContent(props: Props): ReactNode;

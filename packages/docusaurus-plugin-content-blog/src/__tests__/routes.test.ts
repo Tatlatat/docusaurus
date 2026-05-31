@@ -126,7 +126,21 @@ describe('buildAllRoutes', () => {
     expect(data).toMatchInlineSnapshot(`
       {
         "blog-post-list-prop-default.json": {
+          "feedLinks": [
+            {
+              "title": undefined,
+              "type": "rss",
+              "url": "/blog/rss.xml",
+            },
+            {
+              "title": undefined,
+              "type": "atom",
+              "url": "/blog/atom.xml",
+            },
+          ],
           "items": [],
+          "tags": [],
+          "tagsPath": "/blog/tags",
           "title": "Blog Sidebar Title",
         },
         "blogMetadata-default.json": {
@@ -226,6 +240,19 @@ describe('buildAllRoutes', () => {
     expect(data).toMatchInlineSnapshot(`
       {
         "blog-post-list-prop-default.json": {
+          "archivePath": "/blog/archive",
+          "feedLinks": [
+            {
+              "title": undefined,
+              "type": "rss",
+              "url": "/blog/rss.xml",
+            },
+            {
+              "title": undefined,
+              "type": "atom",
+              "url": "/blog/atom.xml",
+            },
+          ],
           "items": [
             {
               "date": 2020-01-01T00:00:00.000Z,
@@ -234,6 +261,8 @@ describe('buildAllRoutes', () => {
               "unlisted": undefined,
             },
           ],
+          "tags": [],
+          "tagsPath": "/blog/tags",
           "title": "Blog Sidebar Title",
         },
         "blogMetadata-default.json": {

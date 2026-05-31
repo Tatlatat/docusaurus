@@ -48,6 +48,7 @@ function BlogSidebarDesktop({sidebar}: Props) {
           items={items}
           ListComponent={ListComponent}
           yearGroupHeadingClassName={styles.yearGroupHeading}
+          sidebar={sidebar}
         />
       </nav>
     </aside>

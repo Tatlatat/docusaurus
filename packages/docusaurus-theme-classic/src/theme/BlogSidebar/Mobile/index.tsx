@@ -36,6 +36,7 @@ function BlogSidebarMobileSecondaryMenu({sidebar}: Props): ReactNode {
       items={items}
       ListComponent={ListComponent}
       yearGroupHeadingClassName={styles.yearGroupHeading}
+      sidebar={sidebar}
     />
   );
 }

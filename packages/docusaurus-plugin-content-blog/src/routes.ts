@@ -41,6 +41,7 @@ type CreateAllRoutesParam = {
   options: PluginOptions;
   actions: PluginContentLoadedActions;
   aliasedSource: (str: string) => string;
+  router?: string;
 };
 
 export async function createAllRoutes(
@@ -50,13 +51,10 @@ export async function createAllRoutes(
   routes.forEach(param.actions.addRoute);
 }
 
-export async function buildAllRoutes({
-  baseUrl,
-  content,
-  actions,
-  options,
-  aliasedSource,
-}: CreateAllRoutesParam): Promise<RouteConfig[]> {
+export async function buildAllRoutes(
+  param: CreateAllRoutesParam,
+): Promise<RouteConfig[]> {
+  const {baseUrl, content, actions, options, aliasedSource} = param;
   const {
     blogListComponent,
     blogPostComponent,
@@ -102,10 +100,20 @@ export async function buildAllRoutes({
       ? blogPosts
       : blogPosts.slice(0, options.blogSidebarCount);
 
+  const isFeedDisabled =
+    param.router === 'hash' &&
+    !!(options.feedOptions.type && options.feedOptions.type.length > 0);
+
   async function createSidebarModule() {
     const sidebarProp = toBlogSidebarProp({
       blogSidebarTitle,
       blogPosts: sidebarBlogPosts,
+      blogTags,
+      feedOptions: isFeedDisabled ? undefined : options.feedOptions,
+      archiveBasePath: listedBlogPosts.length > 0 ? archiveBasePath : undefined,
+      tagsBasePath: options.tagsBasePath,
+      baseUrl,
+      routeBasePath,
     });
     const modulePath = await createData(
       `blog-post-list-prop-${pluginId}.json`,

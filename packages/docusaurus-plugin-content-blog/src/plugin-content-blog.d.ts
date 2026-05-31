@@ -577,6 +577,37 @@ declare module '@docusaurus/plugin-content-blog' {
   export type BlogSidebar = {
     title: string;
     items: BlogSidebarItem[];
+
+    /**
+     * The most popular tags, to be displayed in the sidebar.
+     * Only includes tags that have at least one listed post.
+     */
+    tags?: {
+      label: string;
+      permalink: string;
+      count: number;
+    }[];
+
+    /**
+     * Path to the blog archive page.
+     * Relative to the site base URL.
+     */
+    archivePath?: string;
+
+    /**
+     * Path to the tags list page.
+     * Relative to the site base URL.
+     */
+    tagsPath?: string;
+
+    /**
+     * Links to available blog feeds (RSS, Atom, JSON).
+     */
+    feedLinks?: {
+      type: 'rss' | 'atom' | 'json';
+      url: string;
+      title?: string;
+    }[];
   };
 
   export type AuthorsMap = {[authorKey: string]: AuthorWithKey};

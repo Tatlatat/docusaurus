@@ -67,7 +67,8 @@ export default async function pluginContentBlog(
 
   const router = siteConfig.future.experimental_router;
   const isBlogFeedDisabledBecauseOfHashRouter =
-    router === 'hash' && !!options.feedOptions.type;
+    router === 'hash' &&
+    !!(options.feedOptions.type && options.feedOptions.type.length > 0);
   if (isBlogFeedDisabledBecauseOfHashRouter) {
     logger.warn(
       `${PluginName} feed feature does not support the Hash Router. Feeds won't be generated.`,
@@ -334,6 +335,7 @@ export default async function pluginContentBlog(
         actions,
         options,
         aliasedSource,
+        router,
       });
     },
 

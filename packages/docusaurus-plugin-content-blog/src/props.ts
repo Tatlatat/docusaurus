@@ -4,6 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  */
+import {normalizeUrl} from '@docusaurus/utils';
 import type {TagsListItem, TagModule} from '@docusaurus/utils';
 import type {
   AuthorItemProp,
@@ -55,14 +56,73 @@ export function toAuthorItemProp({
   };
 }
 
+function toSidebarTags({
+  blogTags,
+}: {
+  blogTags: BlogTags;
+}): BlogSidebar['tags'] {
+  return Object.values(blogTags)
+    .filter((tag) => !tag.unlisted)
+    .map((tag) => ({
+      label: tag.label,
+      permalink: tag.permalink,
+      count: tag.items.length,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
+
+function toSidebarFeedLinks({
+  feedOptions,
+  baseUrl,
+  routeBasePath,
+}: {
+  feedOptions: import('@docusaurus/plugin-content-blog').FeedOptions;
+  baseUrl: string;
+  routeBasePath: string;
+}): BlogSidebar['feedLinks'] {
+  const feedTypes = feedOptions.type;
+  if (!feedTypes || feedTypes.length === 0) {
+    return undefined;
+  }
+
+  const feedFilenameMap: Record<string, string> = {
+    rss: 'rss.xml',
+    atom: 'atom.xml',
+    json: 'feed.json',
+  };
+
+  const blogBaseUrl = normalizeUrl([baseUrl, routeBasePath]);
+
+  return feedTypes.map((type) => {
+    const filename = feedFilenameMap[type] ?? `${type}.xml`;
+    return {
+      type,
+      url: normalizeUrl([blogBaseUrl, filename]),
+      title: feedOptions.title,
+    };
+  });
+}
+
 export function toBlogSidebarProp({
   blogSidebarTitle,
   blogPosts,
+  blogTags,
+  feedOptions,
+  archiveBasePath,
+  tagsBasePath,
+  baseUrl,
+  routeBasePath,
 }: {
   blogSidebarTitle: string;
   blogPosts: BlogPost[];
+  blogTags?: BlogTags;
+  feedOptions?: import('@docusaurus/plugin-content-blog').FeedOptions;
+  archiveBasePath?: string | null;
+  tagsBasePath?: string;
+  baseUrl?: string;
+  routeBasePath?: string;
 }): BlogSidebar {
-  return {
+  const result: BlogSidebar = {
     title: blogSidebarTitle,
     items: blogPosts.map((blogPost) => ({
       title:
@@ -72,4 +132,30 @@ export function toBlogSidebarProp({
       date: blogPost.metadata.date,
     })),
   };
+
+  if (blogTags) {
+    result.tags = toSidebarTags({blogTags});
+  }
+
+  if (archiveBasePath && baseUrl && routeBasePath) {
+    result.archivePath = normalizeUrl([
+      baseUrl,
+      routeBasePath,
+      archiveBasePath,
+    ]);
+  }
+
+  if (tagsBasePath && baseUrl && routeBasePath) {
+    result.tagsPath = normalizeUrl([baseUrl, routeBasePath, tagsBasePath]);
+  }
+
+  if (feedOptions && baseUrl && routeBasePath) {
+    result.feedLinks = toSidebarFeedLinks({
+      feedOptions,
+      baseUrl,
+      routeBasePath,
+    });
+  }
+
+  return result;
 }
