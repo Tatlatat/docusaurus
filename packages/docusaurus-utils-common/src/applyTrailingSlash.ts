@@ -17,6 +17,17 @@ export function addTrailingSlash(str: string): string {
   return str.endsWith('/') ? str : `${str}/`;
 }
 
+// Extension must start with an alphabetic char (e.g., .png) or be one of the
+// known digit-starting asset extensions (e.g., .7z, .3gp, .3g2, .3ds).
+// This avoids false positives on versioned directories with pre-release suffixes
+// like /docs/3.0rc1 or /docs/v1.0-beta. Hyphens at the start are disallowed.
+const ASSET_FILE_EXTENSION_REGEX = /\.([a-z][a-z0-9-]{0,14}|7z|3gp|3g2|3ds)$/i;
+
+function getPathFileExtension(pathname: string): string | null {
+  const lastSegment = pathname.replace(/\/$/, '').split('/').pop() ?? '';
+  return lastSegment.match(ASSET_FILE_EXTENSION_REGEX)?.[1] ?? null;
+}
+
 // Trailing slash handling depends in some site configuration options
 export default function applyTrailingSlash(
   path: string,
@@ -38,31 +49,26 @@ export default function applyTrailingSlash(
     return path;
   }
 
-  // The trailing slash should be handled before the ?search#hash !
-  const [pathname] = path.split(/[#?]/) as [string, ...string[]];
+  // Split into pathname and suffix (?query or #anchor) to avoid string replacement bugs
+  const [pathname, suffix = ''] = path.split(/([#?].*)/) as [string, string?];
 
-  // Never apply trailing slash to paths that look like they have a file
-  // extension (e.g. .pdf, .zip, .png). This avoids broken asset links.
-  // Use a negative lookahead to exclude version numbers like /docs/3.0
-  // from being treated as file extensions.
-  const hasFileExtension = /\.(?!\d+$)[a-z0-9]{2,}$/i.test(
-    pathname.replace(/\/$/, ''),
-  );
-  if (hasFileExtension) {
+  // baseUrl guard FIRST — preserve invariant from #5077
+  const shouldNotApply = pathname === '/' || pathname === baseUrl;
+  if (shouldNotApply) {
     return path;
   }
 
-  // Never transform '/' to ''
-  // Never remove the baseUrl trailing slash!
-  // If baseUrl = /myBase/, we want to emit /myBase/index.html and not
-  // /myBase.html! See https://github.com/facebook/docusaurus/issues/5077
-  const shouldNotApply = pathname === '/' || pathname === baseUrl;
+  // Only prevent applying trailing slash when trailingSlash is true and it's an asset file.
+  // Note: when trailingSlash is false, handleTrailingSlash will remove trailing slashes
+  // from both pages and assets, which is the correct and desired behavior.
+  if (trailingSlash === true && getPathFileExtension(pathname) !== null) {
+    const cleanPathname = removeTrailingSlash(pathname);
+    return `${cleanPathname}${suffix}`;
+  }
 
-  const newPathname = shouldNotApply
-    ? pathname
-    : handleTrailingSlash(pathname, trailingSlash);
+  const newPathname = handleTrailingSlash(pathname, trailingSlash);
 
-  return path.replace(pathname, newPathname);
+  return `${newPathname}${suffix}`;
 }
 
 /** Appends a leading slash to `str`, if one doesn't exist. */

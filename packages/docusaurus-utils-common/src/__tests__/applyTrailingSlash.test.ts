@@ -187,15 +187,89 @@ describe('applyTrailingSlash', () => {
     expect(applyTrailingSlash('/assets/file.pdf', params(false))).toBe(
       '/assets/file.pdf',
     );
+    expect(applyTrailingSlash('/assets/file.pdf/', params(true))).toBe(
+      '/assets/file.pdf',
+    );
+    expect(applyTrailingSlash('/assets/file.pdf/', params(false))).toBe(
+      '/assets/file.pdf',
+    );
     expect(
       applyTrailingSlash('/assets/file.pdf?download=true#page-1', params(true)),
+    ).toBe('/assets/file.pdf?download=true#page-1');
+    expect(
+      applyTrailingSlash(
+        '/assets/file.pdf/?download=true#page-1',
+        params(true),
+      ),
     ).toBe('/assets/file.pdf?download=true#page-1');
 
     expect(applyTrailingSlash('/assets/file.docx', params(true))).toBe(
       '/assets/file.docx',
     );
+    expect(applyTrailingSlash('/assets/file.docx/', params(true))).toBe(
+      '/assets/file.docx',
+    );
     expect(applyTrailingSlash('/assets/file.tar.gz', params(true))).toBe(
       '/assets/file.tar.gz',
+    );
+    expect(applyTrailingSlash('/assets/file.tar.gz/', params(true))).toBe(
+      '/assets/file.tar.gz',
+    );
+
+    // 1. Missing extensions in previous allowlist (e.g. sitemap.xml, favicon.ico)
+    expect(applyTrailingSlash('/sitemap.xml', params(true))).toBe(
+      '/sitemap.xml',
+    );
+    expect(applyTrailingSlash('/favicon.ico', params(true))).toBe(
+      '/favicon.ico',
+    );
+    expect(applyTrailingSlash('/manifest.webmanifest', params(true))).toBe(
+      '/manifest.webmanifest',
+    );
+    expect(applyTrailingSlash('/media/clip.3gp', params(true))).toBe(
+      '/media/clip.3gp',
+    );
+    expect(applyTrailingSlash('/archive/backup.7z', params(true))).toBe(
+      '/archive/backup.7z',
+    );
+    expect(applyTrailingSlash('/static/app.x-javascript', params(true))).toBe(
+      '/static/app.x-javascript',
+    );
+    expect(
+      applyTrailingSlash(
+        '/assets/report.pdf/?download=/assets/report.pdf/',
+        params(true),
+      ),
+    ).toBe('/assets/report.pdf?download=/assets/report.pdf/');
+
+    // 2. baseUrl with extension — guard bypass shouldNotApply
+    expect(applyTrailingSlash('/cdn.js/', params(true, '/cdn.js/'))).toBe(
+      '/cdn.js/',
+    );
+
+    // 3. trailingSlash: undefined with asset — legacy behavior preserved
+    expect(applyTrailingSlash('/file.pdf/', params(undefined))).toBe(
+      '/file.pdf/',
+    );
+
+    // 4. File extension with query string
+    expect(applyTrailingSlash('/bundle.js?v=abc', params(true))).toBe(
+      '/bundle.js?v=abc',
+    );
+
+    // 5. Path containing extension in intermediate segment (should still have trailing slash)
+    expect(applyTrailingSlash('/acme.js/about', params(true))).toBe(
+      '/acme.js/about/',
+    );
+
+    // 6. Domain-like path
+    expect(applyTrailingSlash('https://company.io/docs', params(true))).toBe(
+      'https://company.io/docs/',
+    );
+
+    // 7. trailingSlash: false with extension URL
+    expect(applyTrailingSlash('/assets/file.pdf', params(false))).toBe(
+      '/assets/file.pdf',
     );
 
     // Should still apply to version directories/numbers without typical file extensions
@@ -203,6 +277,22 @@ describe('applyTrailingSlash', () => {
     expect(applyTrailingSlash('/docs/3.0', params(false))).toBe('/docs/3.0');
     expect(applyTrailingSlash('/docs/3.0.0', params(true))).toBe(
       '/docs/3.0.0/',
+    );
+
+    // Should still apply to version directories with pre-release suffixes or v-prefixes
+    expect(applyTrailingSlash('/docs/3.0rc1', params(true))).toBe(
+      '/docs/3.0rc1/',
+    );
+    expect(applyTrailingSlash('/docs/v1.0-beta', params(true))).toBe(
+      '/docs/v1.0-beta/',
+    );
+    expect(applyTrailingSlash('/docs/2.0.0-rc.1', params(true))).toBe(
+      '/docs/2.0.0-rc.1/',
+    );
+
+    // Extension starting with a hyphen (not a valid extension, should get trailing slash)
+    expect(applyTrailingSlash('/path/file.-ext', params(true))).toBe(
+      '/path/file.-ext/',
     );
   });
 });
