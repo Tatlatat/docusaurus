@@ -118,6 +118,7 @@ export type ThemeConfig = {
   blog: {
     sidebar: {
       groupByYear: boolean;
+      items?: Array<{type: 'recentPosts' | 'tags' | 'archive' | 'rss'}>;
     };
   };
 

@@ -62,6 +62,7 @@ describe('themeConfig', () => {
       blog: {
         sidebar: {
           groupByYear: false,
+          items: [{type: 'recentPosts'}],
         },
       },
       announcementBar: {
@@ -831,6 +832,62 @@ describe('themeConfig', () => {
         testValidateThemeConfig({tableOfContents}),
       ).toThrowErrorMatchingInlineSnapshot(
         `[ValidationError: "tableOfContents.minHeadingLevel" must be less than or equal to ref:maxHeadingLevel]`,
+      );
+    });
+  });
+
+  describe('blog sidebar items', () => {
+    it('defaults to recentPosts when not configured', () => {
+      const config = testValidateThemeConfig({});
+      expect(config.blog.sidebar.items).toEqual([{type: 'recentPosts'}]);
+    });
+
+    it('accepts custom items', () => {
+      const config = testValidateThemeConfig({
+        blog: {
+          sidebar: {
+            items: [{type: 'recentPosts'}, {type: 'tags'}],
+          },
+        },
+      });
+      expect(config.blog.sidebar.items).toEqual([
+        {type: 'recentPosts'},
+        {type: 'tags'},
+      ]);
+    });
+
+    it('allows all sidebar item types', () => {
+      const config = testValidateThemeConfig({
+        blog: {
+          sidebar: {
+            items: [
+              {type: 'recentPosts'},
+              {type: 'tags'},
+              {type: 'archive'},
+              {type: 'rss'},
+            ],
+          },
+        },
+      });
+      expect(config.blog.sidebar.items).toEqual([
+        {type: 'recentPosts'},
+        {type: 'tags'},
+        {type: 'archive'},
+        {type: 'rss'},
+      ]);
+    });
+
+    it('rejects invalid sidebar item type', () => {
+      expect(() =>
+        testValidateThemeConfig({
+          blog: {
+            sidebar: {
+              items: [{type: 'custom'}],
+            },
+          },
+        }),
+      ).toThrowErrorMatchingInlineSnapshot(
+        `[ValidationError: "blog.sidebar.items[0].type" must be one of [recentPosts, tags, archive, rss]]`,
       );
     });
   });

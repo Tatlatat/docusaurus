@@ -40,15 +40,23 @@ const DocsSchema = Joi.object<ThemeConfig['docs']>({
   }).default(DEFAULT_DOCS_CONFIG.sidebar),
 }).default(DEFAULT_DOCS_CONFIG);
 
+const BlogSidebarItemSchema = Joi.object({
+  type: Joi.string().equal('recentPosts', 'tags', 'archive', 'rss').required(),
+});
+
 const DEFAULT_BLOG_CONFIG: ThemeConfig['blog'] = {
   sidebar: {
     groupByYear: true,
+    items: [{type: 'recentPosts'}],
   },
 };
 
 const BlogSchema = Joi.object<ThemeConfig['blog']>({
   sidebar: Joi.object<ThemeConfig['blog']['sidebar']>({
     groupByYear: Joi.bool().default(DEFAULT_BLOG_CONFIG.sidebar.groupByYear),
+    items: Joi.array()
+      .items(BlogSidebarItemSchema)
+      .default(DEFAULT_BLOG_CONFIG.sidebar.items),
   }).default(DEFAULT_BLOG_CONFIG.sidebar),
 }).default(DEFAULT_BLOG_CONFIG);
 
